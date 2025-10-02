@@ -1,0 +1,53 @@
+import heapq
+
+
+graph = {
+    'S': {'A': 2, 'D': 2},
+    'A': {'B': 1},
+    'D': {'B': 1, 'E': 3},
+    'B': {'C': 2, 'E': 1},
+    'C': {},
+    'E': {'G': 3},
+    'G': {}
+}
+
+
+heuristic = {
+    'S': 7,
+    'A': 9,
+    'B': 4,
+    'C': 2,
+    'D': 5,
+    'E': 3,
+    'G': 0
+}
+
+def astar_search(start, goal):
+   
+    open_list = []
+    heapq.heappush(open_list, (heuristic[start], 0, start, [start]))
+    closed_list = set()
+
+    while open_list:
+        f, g, current, path = heapq.heappop(open_list)
+
+        print(f"Exploring: {current}, f={f}, g={g}, path={path}")
+
+        if current == goal:
+            return path, g  
+
+        if current in closed_list:
+            continue
+
+        closed_list.add(current)
+
+        for neighbor, cost in graph[current].items():
+            g_new = g + cost
+            f_new = g_new + heuristic[neighbor]
+            heapq.heappush(open_list, (f_new, g_new, neighbor, path + [neighbor]))
+
+    return None, float("inf")
+
+path, cost = astar_search('S', 'G')
+print("\nPath terbaik:", path)
+print("Total cost:", cost)
