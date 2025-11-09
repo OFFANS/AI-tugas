@@ -1,17 +1,27 @@
+# Impor modul heapq untuk mengelola 'priority queue' (antrian prioritas).
+# Priority queue penting untuk A* agar selalu bisa mengambil node dengan nilai 'f' terkecil.
 import heapq
 
-
+# --- Mendefinisikan Graf ---
+# Ini adalah representasi graf dalam bentuk dictionary.
+# Key adalah node (simpul), dan value adalah dictionary tetangga.
+# Tetangga direpresentasikan sebagai {tetangga: biaya_aktual}
+# 'biaya_aktual' ini adalah nilai 'g' untuk berpindah dari node saat ini ke tetangga.
 graph = {
     'S': {'A': 2, 'D': 2},
     'A': {'B': 1},
     'D': {'B': 1, 'E': 3},
     'B': {'C': 2, 'E': 1},
-    'C': {},
+    'C': {},  # Node C tidak punya tetangga
     'E': {'G': 3},
-    'G': {}
+    'G': {}   # Node G (Goal) tidak punya tetangga
 }
 
-
+# --- Mendefinisikan Heuristik ---
+# Ini adalah dictionary untuk nilai heuristik (nilai 'h').
+# Nilai 'h' adalah *perkiraan* biaya dari sebuah node untuk mencapai node tujuan (Goal 'G').
+# Heuristik harus *admissible* (tidak pernah melebih-lebihkan biaya sebenarnya).
+# Di sini, h('G') adalah 0, karena 'G' sudah menjadi tujuan.
 heuristic = {
     'S': 7,
     'A': 9,
@@ -22,32 +32,80 @@ heuristic = {
     'G': 0
 }
 
+# --- Fungsi Pencarian A* (A-Star) ---
 def astar_search(start, goal):
-   
+    
+    # 'open_list' adalah priority queue (disimpan sebagai list yang dikelola oleh heapq).
+    # Isinya adalah node-node yang *akan* dieksplorasi.
+    # Node dengan 'f' (f = g + h) terkecil akan diprioritaskan.
     open_list = []
+    
+    # Masukkan node awal ke open_list.
+    # Strukturnya: (f_cost, g_cost, node, path)
+    # 1. f_cost: g + h = 0 + heuristic[start] (karena g_cost di awal adalah 0)
+    # 2. g_cost: Biaya aktual dari start ke node ini (awalnya 0)
+    # 3. node: Nama node (misal: 'S')
+    # 4. path: List yang menyimpan jalur dari start ke node ini
     heapq.heappush(open_list, (heuristic[start], 0, start, [start]))
+    
+    # 'closed_list' adalah sebuah set (agar pencarian cepat)
+    # Isinya adalah node-node yang *sudah* dieksplorasi sepenuhnya.
+    # Ini untuk menghindari siklus (looping) dan pemrosesan ulang yang tidak perlu.
     closed_list = set()
 
+    # Loop berlanjut selama masih ada node di open_list untuk dieksplorasi
     while open_list:
+        
+        # Ambil node dari open_list.
+        # heapq.heappop() akan otomatis mengambil item dengan nilai prioritas terkecil (f_cost terkecil).
         f, g, current, path = heapq.heappop(open_list)
 
+        # (Baris print ini untuk debugging, menunjukkan langkah algoritma)
         print(f"Exploring: {current}, f={f}, g={g}, path={path}")
 
+        # --- Cek Tujuan ---
+        # Jika node 'current' (yang sedang dieksplorasi) adalah 'goal' (tujuan)
         if current == goal:
+            # Kita berhasil! Kembalikan path (jalur) dan g (total biaya aktual)
             return path, g  
 
+        # --- Cek Closed List ---
+        # Jika node 'current' sudah ada di closed_list, berarti kita sudah
+        # pernah mengeksplorasinya (mungkin dari jalur lain yang lebih baik).
         if current in closed_list:
+            # Abaikan node ini dan lanjut ke iterasi loop berikutnya
             continue
 
+        # --- Tandai Node Telah Dieksplorasi ---
+        # Tambahkan node 'current' ke closed_list agar tidak dieksplorasi lagi.
         closed_list.add(current)
 
+        # --- Eksplorasi Tetangga ---
+        # Loop melalui semua tetangga dari node 'current'.
+        # 'neighbor' adalah nama node tetangga (misal: 'A')
+        # 'cost' adalah biaya 'g' untuk berpindah dari 'current' ke 'neighbor' (misal: S ke A biayanya 2)
         for neighbor, cost in graph[current].items():
+            
+            # Hitung 'g' baru untuk tetangga ini.
+            # g_new = (biaya 'g' untuk sampai ke 'current') + (biaya dari 'current' ke 'neighbor')
             g_new = g + cost
+            
+            # Hitung 'f' baru untuk tetangga ini.
+            # f_new = (biaya 'g' baru) + (perkiraan 'h' dari tetangga ke 'goal')
             f_new = g_new + heuristic[neighbor]
+            
+            # Masukkan tetangga ini ke open_list sebagai kandidat untuk dieksplorasi.
+            # 'path + [neighbor]' membuat salinan path lama dan menambahkan tetangga baru di akhirnya.
             heapq.heappush(open_list, (f_new, g_new, neighbor, path + [neighbor]))
 
+    # Jika loop 'while' selesai tapi 'goal' tidak pernah ditemukan (misal: open_list kosong)
+    # Ini berarti tidak ada jalur dari 'start' ke 'goal'.
     return None, float("inf")
 
+# --- Menjalankan Algoritma ---
+# Tentukan titik awal ('S') dan tujuan ('G')
 path, cost = astar_search('S', 'G')
+
+# Cetak hasilnya
 print("\nPath terbaik:", path)
 print("Total cost:", cost)
